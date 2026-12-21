@@ -34,8 +34,10 @@ Rebuild the data after the crawl, then preview locally:
 uv run python scripts/fetch_parcel_addresses.py --blocks    # fallback location per gush (~12k lookups)
 uv run python -I scripts/match_buildings.py                 # needs data/osm/israel-and-palestine-latest.osm.pbf (Geofabrik)
 uv run python -I scripts/build_site_data.py                 # writes site/data/
-uv run python -m http.server --directory site               # open http://localhost:8000
+uv run python scripts/serve.py                              # open http://localhost:8000
 ```
+
+The published map is at https://shimonshouei.github.io/nadlan-analysis/. GitHub Pages serves `site/` only; `site/data/` stays git-ignored. The page reads `data_base_url` from `site/config.json` and loads `meta.json`, `grid.geojson`, cells, stats, deals, and streets from that origin (`https://pub-a6f90226f38545be92a624e52eb7acce.r2.dev`). Leave `data_base_url` empty, or open the preview with `?local_data=1`, to read a local `site/data/` build.
 
 ## Natural-language search
 
@@ -57,7 +59,7 @@ What the current files can filter:
 The coloured map squares stay the unfiltered median price per m². Rebuild site data with `uv run python -I scripts/build_site_data.py` to pick up rooms on the flat rows and the street index.
 
 ```
-node --test tests/query.test.mjs tests/worker.test.mjs
+node --test tests/query.test.mjs tests/worker.test.mjs tests/paths.test.mjs
 uv run python -m unittest tests/test_street_index.py
 ```
 

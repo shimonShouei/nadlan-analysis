@@ -17,7 +17,10 @@ npx wrangler deploy
 Put the deployed URL in `site/config.json`:
 
 ```json
-{ "worker_url": "https://nadlan-search.<account>.workers.dev" }
+{
+  "worker_url": "https://nadlan-search.<account>.workers.dev",
+  "data_base_url": "https://pub-a6f90226f38545be92a624e52eb7acce.r2.dev"
+}
 ```
 
 Requests send the question, the settlement names, and the deal-type labels. They do not send deals. Google's free tier may use that text to improve its models; see the Gemini pricing page. Nothing is sent unless this URL is set and the on-device model is unavailable.
