@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A single exploratory-analysis notebook over Israel Tax Authority real-estate deals (~3.8M rows, 1998–2026,
 from over.org.il). No package. Python 3.12, managed with `uv`. The map search has unit tests
-(`node --test tests/query.test.mjs tests/worker.test.mjs` and `python -m unittest tests/test_street_index.py`).
+(`node --test tests/query.test.mjs tests/worker.test.mjs tests/paths.test.mjs` and `python -m unittest tests/test_street_index.py`).
 
 ## Commands
 
@@ -62,6 +62,9 @@ uv run jupyter lab analysis.ipynb                          # interactive
 Goal: a public map where every building with deals is clickable and lists its deals, plus a stats tab for the area in view.
 Static site, no backend; preview with `python scripts/serve.py`, then open `http://localhost:8000` (same as `http.server` but sends
 `Cache-Control: no-store`, because the plain server lets browsers keep stale JS). Bump the `?v=` on `search.js`/`query.js` when publishing.
+GitHub Pages deploys `site/` from `.github/workflows/pages.yml` to `https://shimonshouei.github.io/nadlan-analysis/`.
+`site/config.json` sets `data_base_url` to the public R2 origin; `site/paths.js` loads that config before any dataset fetch,
+trims a trailing slash, and falls back to relative `data/` when the value is empty or `?local_data=1` is set. Keep `site/data/` git-ignored.
 
 Pipeline (each step reads the previous one's output; `data/` and `site/data/` are git-ignored):
 1. `scripts/fetch_parcel_addresses.py` (GovMap scrape, resumable) -> `data/parcel_addresses.sqlite`: one label point

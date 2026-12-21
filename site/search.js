@@ -7,7 +7,7 @@ import {
   describeQuery, fillBlanks, finalizeQuery, parseHeuristic, queryJsonSchema,
   guessStreet, rankSettlements, resolveSettlement, resolveStreet, shortlistSettlements,
   systemPrompt, validateQuery, extractJson,
-} from "./query.js?v=8";
+} from "./query.js?v=9";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -18,7 +18,7 @@ const EXAMPLES = [
   ["הכי זול ליד תל אביב", "איפה הכי זול לקנות דירה ליד תל אביב"],
 ];
 
-const BUILD = "v8";   // shown at the end of the status line so a stale cached script is easy to spot
+const BUILD = "v9";   // shown at the end of the status line so a stale cached script is easy to spot
 let workerUrl = "";
 let localSession = null;
 let localMode = null;
@@ -31,9 +31,9 @@ function mapApi() {
 
 async function loadConfig() {
   try {
-    const res = await fetch("config.json", { cache: "no-store" });
-    if (!res.ok) return;
-    const cfg = await res.json();
+    const cfg = window.NadlanPaths?.ready
+      ? await window.NadlanPaths.ready
+      : await fetch(new URL("config.json", document.baseURI), { cache: "no-store" }).then(r => r.ok ? r.json() : {});
     workerUrl = typeof cfg.worker_url === "string" ? cfg.worker_url.trim().replace(/\/$/, "") : "";
   } catch { /* the map works with no config file */ }
 }

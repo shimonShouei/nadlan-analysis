@@ -158,6 +158,7 @@
 </aside>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="paths.js?v=9"></script>
 <script>
 // Map labels in Hebrew need the RTL shaping plugin, otherwise MapLibre draws them reversed.
 maplibregl.setRTLTextPlugin("https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js", true);
@@ -197,7 +198,9 @@ const empty = { type: "FeatureCollection", features: [] };
 map.on("load", async () => {
   // the basemap's 3D buildings are costly to draw in dense cities and sit under our own buildings
   if (map.getLayer("building-3d")) map.removeLayer("building-3d");
-  [META, SETTLEMENTS] = await Promise.all(["data/meta.json", "data/settlements.json"].map(u => fetch(u).then(r => r.json())));
+  await (window.NadlanPaths?.ready || Promise.resolve());
+  const dataUrl = path => window.NadlanPaths.dataUrl(path);
+  [META, SETTLEMENTS] = await Promise.all(["meta.json", "settlements.json"].map(u => fetch(dataUrl(u)).then(r => r.json())));
   APT_TYPES = new Set(META.apt_types);
   APT_IDX = new Set(META.types.map((t, i) => APT_TYPES.has(t) ? i : -1).filter(i => i >= 0));
   store.cells.keys = new Set(META.cells);
@@ -212,7 +215,7 @@ map.on("load", async () => {
   const colorExpr = ["case", ["==", ["get", "ppsqm"], null], NO_DATA,
     ["step", ["get", "ppsqm"], cols[0], ...th.flatMap((v, i) => [v, cols[i + 1]])]];
 
-  map.addSource("grid", { type: "geojson", data: "data/grid.geojson", maxzoom: 12 });
+  map.addSource("grid", { type: "geojson", data: dataUrl("grid.geojson"), maxzoom: 12 });
   // maxzoom 15: tiles are cut up to z15 and overzoomed beyond, far less work per update than the default 18
   map.addSource("buildings", { type: "geojson", data: empty, promoteId: "id", maxzoom: 15 });
   map.addSource("points", { type: "geojson", data: empty, maxzoom: 15 });
@@ -263,7 +266,7 @@ async function fetchCells(kind, keys) {
   const { data, pending } = store[kind], now = Date.now();
   keys.forEach(key => data.has(key) && (data.get(key).used = now));
   await Promise.all(keys.filter(key => !data.has(key)).map(key => {
-    if (!pending.has(key)) pending.set(key, fetch(`data/${kind}/${key}.json`).then(r => r.json())
+    if (!pending.has(key)) pending.set(key, fetch(window.NadlanPaths.dataUrl(`${kind}/${key}.json`)).then(r => r.json())
       .then(d => { data.set(key, { d, used: Date.now() }); pending.delete(key); }));
     return pending.get(key);
   }));
@@ -350,7 +353,7 @@ const blockCache = new Map();
 let current = null, blockMode = false;
 
 const loadBlock = gush => {
-  if (!blockCache.has(gush)) blockCache.set(gush, fetch(`data/deals/${gush}.json`).then(r => r.ok ? r.json() : []));
+  if (!blockCache.has(gush)) blockCache.set(gush, fetch(window.NadlanPaths.dataUrl(`deals/${gush}.json`)).then(r => r.ok ? r.json() : []));
   return blockCache.get(gush);
 };
 
@@ -732,14 +735,14 @@ const streetFiles = new Map();
 async function loadStreets(name) {
   if (!META?.street_index || !name) return { status: "missing", streets: [] };
   if (!streetIndexPromise) {
-    streetIndexPromise = fetch("data/" + META.street_index).then(r => r.ok ? r.json() : null).catch(() => null);
+    streetIndexPromise = fetch(window.NadlanPaths.dataUrl(META.street_index)).then(r => r.ok ? r.json() : null).catch(() => null);
   }
   const idx = await streetIndexPromise;
   if (!idx) return { status: "missing", streets: [] };
   const rel = idx[name];
   if (!rel) return { status: "ready", streets: [] };
   if (!streetFiles.has(name)) {
-    streetFiles.set(name, fetch("data/" + rel).then(r => r.ok ? r.json() : []).catch(() => []));
+    streetFiles.set(name, fetch(window.NadlanPaths.dataUrl(rel)).then(r => r.ok ? r.json() : []).catch(() => []));
   }
   return { status: "ready", streets: await streetFiles.get(name) };
 }
@@ -775,6 +778,6 @@ function bindTips() {
   });
 }
 </script>
-<script type="module" src="search.js?v=8"></script>
+<script type="module" src="search.js?v=9"></script>
 </body>
 </html>
